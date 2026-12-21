@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tormenta de Asgard — Para Ana</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0d0d0d;
+      background-image: radial-gradient(circle at top, #1c1914 0%, #0d0d0d 72%);
+      color: #f3eee8;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-title {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #e5c687 0%, #c89d54 100%);
+      color: #0d0d0d;
+      box-shadow: 0 8px 25px rgba(212, 175, 114, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .option-card {
+      background: #171717;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.2s ease;
+    }
+
+    .option-card:hover {
+      border-color: rgba(212, 175, 114, 0.45);
+      background: #1f1d1a;
+    }
+
+    .option-selected {
+      border-color: #d4af72 !important;
+      background: rgba(212, 175, 114, 0.14) !important;
+      color: #faf6f0 !important;
+    }
+
+    .option-selected .opt-sub {
+      color: #e5c687 !important;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-up {
+      animation: fadeUp 0.45s ease forwards;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-5">
+
+  <!-- Contenedor principal -->
+  <div class="w-full max-w-[460px] bg-[#131313] border border-[#d4af72]/30 rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden relative">
+
+    <!-- HUD superior -->
+    <div id="hud" class="hidden flex items-center justify-between px-4 py-3 bg-[#0f0f0f]/95 border-b border-[#d4af72]/20 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="uppercase tracking-[0.18em] text-[#a89f94]">Puntos</span>
+        <span id="scoreDisplay" class="font-semibold text-[#e5c687] text-sm">0</span>
+        <span class="text-[#5c564f]">· Récord</span>
+        <span id="bestScoreDisplay" class="font-semibold text-[#facc15] text-sm">0</span>
+      </div>
+
+      <!-- Barra de carga Odinforce -->
+      <div class="flex items-center gap-2">
+        <span class="uppercase tracking-[0.15em] text-[#a89f94] text-[10px]">Odinforce</span>
+        <div class="w-16 h-2 bg-[#232323] rounded-full overflow-hidden border border-[#d4af72]/25">
+          <div id="odinBar" class="h-full w-0 bg-gradient-to-r from-[#38bdf8] via-[#facc15] to-[#fef08a] transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <!-- Vidas -->
+      <div id="livesDisplay" class="flex items-center gap-1 text-sm"></div>
+    </div>
+
+    <!-- Área del juego (Canvas) -->
+    <div id="gameContainer" class="relative w-full h-[460px] sm:h-[500px] bg-[#0b0b0b]">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Pantalla de inicio -->
+      <div id="startOverlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#0b0b0b]/82 backdrop-blur-[2px]">
+        <h1 class="font-serif-title text-5xl sm:text-6xl text-[#faf6f0] leading-tight tracking-[0.08em] mb-3">
+          THOR
+        </h1>
+        <div class="w-12 h-px bg-[#d4af72]/50 my-2"></div>
+        <p class="text-sm text-[#b8b0a6] font-light leading-relaxed max-w-[300px] mb-6">
+          Esquiva los rayos y atrapa las <span class="text-[#facc15] font-normal">estrellas doradas</span> para cargar la <span class="text-[#facc15] font-normal">Odinforce</span>.
+          Suma todos los puntos que puedas.
+        </p>
+
+        <button id="startBtn" class="btn-gold w-full max-w-[260px] py-3.5 rounded-xl font-medium text-xs uppercase tracking-[0.18em]">
+          Empezar reto
+        </button>
+
+        <p class="text-[11px] text-[#6b655e] mt-4">
+          En celular: arrastra con tu dedo · En PC: ratón o flechas
+        </p>
+      </div>
+
+      <!-- Pantalla de derrota -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#0b0b0b]/88 backdrop-blur-sm">
+        <span class="text-[11px] uppercase tracking-[0.25em] text-[#22c55e] mb-2">DOOM WIN</span>
+        <h2 class="font-serif-title text-4xl text-[#faf6f0] mb-2">¡Casi!</h2>
+        <div id="newRecordBadge" class="hidden mb-3 px-3 py-1 rounded-full bg-[#facc15]/15 border border-[#facc15]/50 text-[#facc15] text-[10px] uppercase tracking-[0.2em] font-medium">
+          ★ ¡Nuevo récord!
+        </div>
+        <div class="w-full max-w-[260px] grid grid-cols-3 gap-2 mb-5">
+          <div class="bg-[#171717] border border-[#d4af72]/25 rounded-xl p-2.5">
+            <span class="block text-[9px] uppercase tracking-[0.16em] text-[#9e968c]">Puntos</span>
+            <span id="finalFailScore" class="text-lg font-semibold text-[#e5c687]">0</span>
+          </div>
+          <div class="bg-[#171717] border border-[#d4af72]/25 rounded-xl p-2.5">
+            <span class="block text-[9px] uppercase tracking-[0.16em] text-[#9e968c]">Tiempo</span>
+            <span id="finalFailTime" class="text-lg font-semibold text-[#f3eee8]">00:00</span>
+          </div>
+          <div class="bg-[#171717] border border-[#facc15]/30 rounded-xl p-2.5">
+            <span class="block text-[9px] uppercase tracking-[0.16em] text-[#9e968c]">Récord</span>
+            <span id="finalBestScore" class="text-lg font-semibold text-[#facc15]">0</span>
+          </div>
+        </div>
+        <div class="w-full max-w-[240px] space-y-2.5">
+          <button id="retryBtn" class="btn-gold w-full py-3.5 rounded-xl font-medium text-xs uppercase tracking-[0.18em]">
+            Volver a intentar
+          </button>
+          <button id="unlockAfterFailBtn" disabled class="w-full py-3 rounded-xl border border-[#3a3631] text-[#6b655e] bg-[#141414] cursor-not-allowed font-medium text-[11px] uppercase tracking-[0.14em] transition">
+            Desbloquear a los 50 segundos
+          </button>
+        </div>
+      </div>
+
+      <!-- Pantalla de victoria (desbloquea invitación) -->
+      <div id="winOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#0b0b0b]/88 backdrop-blur-sm">
+        <span class="text-[11px] uppercase tracking-[0.28em] text-[#facc15] mb-2">Odinforce al máximo</span>
+        <h2 class="font-serif-title text-4xl text-[#faf6f0] mb-2">¡Digna del <i class="text-[#d4af72]">Stormbreaker</i>!</h2>
+        <p class="text-sm text-[#b8b0a6] mb-6 max-w-[290px]">
+          Ya demostraste que eres imparable. Ahora sí: elige cómo quieres que te consienta en nuestra date.
+        </p>
+        <button id="unlockBtn" class="btn-gold w-full max-w-[260px] py-3.5 rounded-xl font-medium text-xs uppercase tracking-[0.18em]">
+          Elegir mi cita
+        </button>
+      </div>
+    </div>
+
+    <!-- Sección de Invitación (se muestra al ganar) -->
+    <div id="inviteSection" class="hidden p-6 sm:p-8 fade-up">
+      <!-- Pantalla sorpresa inicial: Side quest Unlocked -->
+      <div id="stepIntro" class="text-center py-6">
+        <span class="text-[10px] uppercase tracking-[0.28em] text-[#facc15] block mb-2">★ Sorpresa</span>
+        <h2 class="font-serif-title text-4xl text-[#faf6f0] mb-8">Side quest <i class="text-[#d4af72]">Unlocked</i></h2>
+        <div class="w-full max-w-[260px] mx-auto space-y-2.5">
+          <button id="interestedBtn" class="btn-gold w-full py-3.5 rounded-xl text-xs font-medium uppercase tracking-[0.18em]" onclick="showStep(1)">
+            Me interesa
+          </button>
+          <button id="backToGameBtn" class="w-full py-3 rounded-xl border border-[#d4af72]/45 text-[#e5c687] bg-[#1a1814] hover:bg-[#242019] font-medium text-xs uppercase tracking-[0.18em] transition">
+            Regresar
+          </button>
+        </div>
+      </div>
+
+      <!-- Paso 1: Instrucciones / Contexto de la side quest -->
+      <div id="step1" class="hidden">
+        <span class="text-[10px] uppercase tracking-[0.28em] text-[#d4af72] block mb-1">Misión especial</span>
+        <h2 class="font-serif-title text-3xl text-[#faf6f0] mb-3">Instrucciones</h2>
+        <div class="bg-[#181818] border border-[#d4af72]/25 rounded-xl p-4 text-sm leading-relaxed text-[#d4cdc4] mb-5">
+          Como ya sabes, el <span class="text-[#e5c687] font-medium">martes</span> me voy de vacaciones y antes quería invitarte a una <span class="text-[#facc15] font-medium">side quest</span> conmigo.
+          <br /><br />
+          Solo necesito confirmar tu disponibilidad: ¿puedes mañana <span class="text-[#e5c687] font-medium">lunes</span> o ya tienes algo que hacer?
+        </div>
+
+        <div class="space-y-2.5 mb-4">
+          <button class="option-card w-full text-left px-4 py-3 rounded-xl flex justify-between items-center text-sm text-[#e8e2da]" onclick="selectOpt('step1', 'time', this, 'Sí puedo mañana lunes')">
+            <span>Sí puedo mañana lunes</span>
+            <span class="opt-sub text-[11px] text-[#7e776f]">aceptar misión</span>
+          </button>
+          <button class="option-card w-full text-left px-4 py-3 rounded-xl flex justify-between items-center text-sm text-[#e8e2da]" onclick="selectOpt('step1', 'time', this, 'Tengo algo que hacer mañana')">
+            <span>Tengo algo que hacer</span>
+            <span class="opt-sub text-[11px] text-[#7e776f]">vemos otro día</span>
+          </button>
+        </div>
+
+        <!-- Selector de hora (se muestra solo si sí puede mañana lunes) -->
+        <div id="timePickerWrap" class="hidden mb-5 bg-[#181818] border border-[#d4af72]/25 rounded-xl p-3.5">
+          <label for="preferredTime" class="block text-[11px] uppercase tracking-[0.16em] text-[#d4af72] mb-2">
+            ¿A qué hora te acomoda más?
+          </label>
+          <input
+            id="preferredTime"
+            type="time"
+            value="18:00"
+            class="w-full bg-[#111111] border border-[#d4af72]/35 rounded-lg px-3 py-2.5 text-sm text-[#faf6f0] outline-none focus:border-[#facc15]"
+          />
+        </div>
+
+        <button id="next1" class="hidden btn-gold w-full py-3 rounded-xl text-xs font-medium uppercase tracking-[0.18em]" onclick="showSummary()">Confirmar respuesta</button>
+      </div>
+
+      <!-- Resumen Final -->
+      <div id="stepSummary" class="hidden text-center">
+        <span class="text-[10px] uppercase tracking-[0.28em] text-[#facc15] block mb-1">Confirmado</span>
+        <h2 id="summaryTitle" class="font-serif-title text-3xl text-[#faf6f0] mb-1">Mañana paso</h2>
+        <p class="text-xs text-[#9e968c] mb-4">Ya quedó tu respuesta.</p>
+
+        <div id="summaryBox" class="bg-[#181818] border border-[#d4af72]/30 rounded-xl p-4 text-left text-sm leading-7 text-[#d4cdc4] mb-5"></div>
+
+        <button id="sendWaBtn" class="btn-gold w-full py-3.5 rounded-xl text-xs font-medium uppercase tracking-[0.16em]">
+          Enviarme tu respuesta por WhatsApp
+        </button>
+        <button id="backToMenuBtn" class="w-full mt-2.5 py-3 rounded-xl border border-[#d4af72]/45 text-[#e5c687] bg-[#1a1814] hover:bg-[#242019] font-medium text-xs uppercase tracking-[0.16em] transition">
+          Regresar al menú
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN: Cambia TU_NUMERO_AQUI por tu WhatsApp (ej: "525512345678")
+    // =========================================================================
+    const MI_NUMERO_WHATSAPP = "525519335996";
+
+    // Referencias DOM
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const gameContainer = document.getElementById("gameContainer");
+    const hud = document.getElementById("hud");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const bestScoreDisplay = document.getElementById("bestScoreDisplay");
+    const livesDisplay = document.getElementById("livesDisplay");
+    const odinBar = document.getElementById("odinBar");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const winOverlay = document.getElementById("winOverlay");
+    const unlockAfterFailBtn = document.getElementById("unlockAfterFailBtn");
+    const finalFailScore = document.getElementById("finalFailScore");
+    const finalFailTime = document.getElementById("finalFailTime");
+    const finalBestScore = document.getElementById("finalBestScore");
+    const newRecordBadge = document.getElementById("newRecordBadge");
+    const inviteSection = document.getElementById("inviteSection");
+
+    // Estado del juego
+    let width = 400;
+    let height = 460;
+    let dpr = 1;
+    let gameRunning = false;
+    let lastTime = 0;
+    let animId = null;
+
+    let score = 0;
+    let bestScore = 0;
+    let elapsedTime = 0;
+    let isNewRecord = false;
+    const UNLOCK_SCORE = 10;
+    let lives = 1;
+    let starsCollected = 0;
+    let odinCharge = 0; // 0.0 a 1.0 (5 estrellas = carga máxima amarilla)
+    let shakeTimer = 0;
+
+    // Jugador (Thor)
+    const player = {
+      x: 200,
+      y: 380,
+      vx: 0,
+      targetX: 200,
+      radius: 24,
+      invuln: 0
+    };
+
+    // Entidades
+    let warnings = [];
+    let bolts = [];
+    let stars = [];
+    let particles = [];
+    let bgStars = [];
+    let spawnBoltTimer = 0;
+    let spawnStarTimer = 0;
+
+    // Controles
+    const keys = { left: false, right: false };
+    let pointerActive = false;
+
+    // Elecciones de la cita
+    const choices = { plan: "", food: "", time: "" };
+
+    // Ajustar tamaño del canvas al contenedor
+    function resizeCanvas() {
+      const rect = gameContainer.getBoundingClientRect();
+      width = Math.max(280, rect.width);
+      height = Math.max(360, rect.height);
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      player.y = height - 66;
+      player.x = Math.min(Math.max(player.x, 18), width - 18);
+      player.targetX = Math.min(Math.max(player.targetX, 18), width - 18);
+
+      initBgStars();
+    }
+
+    function initBgStars() {
+      bgStars = [];
+      for (let i = 0; i < 42; i++) {
+        bgStars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.4 + 0.4,
+          alpha: Math.random() * 0.45 + 0.15,
+          speed: Math.random() * 8 + 4
+        });
+      }
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = score;
+      bestScoreDisplay.textContent = bestScore;
+      odinBar.style.width = Math.min(100, Math.round(odinCharge * 100)) + "%";
+      livesDisplay.innerHTML = lives > 0
+        ? '<span class="text-[#d4af72]">◆</span>'
+        : '<span class="text-[#3a3631]">◆</span>';
+    }
+
+    function startGame() {
+      score = 0;
+      elapsedTime = 0;
+      isNewRecord = false;
+      lives = 1;
+      starsCollected = 0;
+      odinCharge = 0;
+      shakeTimer = 0;
+      warnings = [];
+      bolts = [];
+      stars = [];
+      particles = [];
+      spawnBoltTimer = 0.7;
+      spawnStarTimer = 1.1;
+
+      player.x = width / 2;
+      player.targetX = width / 2;
+      player.vx = 0;
+      player.invuln = 0;
+
+      gameRunning = true;
+      hud.classList.remove("hidden");
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      winOverlay.classList.add("hidden");
+      updateHUD();
+      lastTime = performance.now();
+    }
+
+    function spawnBurst(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 40 + Math.random() * 130;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7,
+          r: 1.5 + Math.random() * 2.5,
+          color
+        });
+      }
+    }
+
+    function update(dt) {
+      // Estrellas de fondo
+      for (const s of bgStars) {
+        s.y += s.speed * dt;
+        if (s.y > height) {
+          s.y = -4;
+          s.x = Math.random() * width;
+        }
+      }
+
+      if (!gameRunning) return;
+
+      elapsedTime += dt;
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+      if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+      // Movimiento de Thor
+      const speed = 340;
+      const prevX = player.x;
+      if (keys.left) {
+        player.x -= speed * dt;
+        player.targetX = player.x;
+      } else if (keys.right) {
+        player.x += speed * dt;
+        player.targetX = player.x;
+      } else if (pointerActive) {
+        player.x += (player.targetX - player.x) * Math.min(1, dt * 14);
+      }
+
+      player.x = Math.min(Math.max(player.x, 18), width - 18);
+      player.vx = (player.x - prevX) / Math.max(dt, 0.001);
+
+      // Spawns de rayos y estrellas
+      spawnBoltTimer -= dt;
+      if (spawnBoltTimer <= 0) {
+        const bx = 28 + Math.random() * (width - 56);
+        warnings.push({
+          x: bx,
+          timer: 0.75,
+          maxTimer: 0.75
+        });
+        const diff = Math.min(0.45, score * 0.035);
+        spawnBoltTimer = Math.max(0.55, 1.15 - diff);
+      }
+
+      spawnStarTimer -= dt;
+      if (spawnStarTimer <= 0) {
+        stars.push({
+          x: 32 + Math.random() * (width - 64),
+          y: -18,
+          vy: 120 + Math.random() * 55,
+          r: 10,
+          rot: Math.random() * Math.PI * 2
+        });
+        spawnStarTimer = 1.45 + Math.random() * 0.7;
+      }
+
+      // Actualizar advertencias de rayos
+      for (let i = warnings.length - 1; i >= 0; i--) {
+        const w = warnings[i];
+        w.timer -= dt;
+        if (w.timer <= 0) {
+          const speedLevel = Math.floor(elapsedTime / 6);
+          bolts.push({
+            x: w.x,
+            y: 0,
+            vy: 300 + speedLevel * 45,
+            r: 14
+          });
+          warnings.splice(i, 1);
+        }
+      }
+
+      // Actualizar rayos circulares (orbes de energía)
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        b.y += b.vy * dt;
+
+        // Colisión circular con Thor (un golpe = derrota)
+        if (player.invuln <= 0) {
+          const dx = b.x - player.x;
+          const dy = b.y - (player.y - 16);
+          if (Math.hypot(dx, dy) < b.r + 18) {
+            lives = 0;
+            shakeTimer = 0.25;
+            spawnBurst(player.x, player.y - 16, "#22c55e", 22);
+            bolts.splice(i, 1);
+            updateHUD();
+            gameRunning = false;
+            finalFailScore.textContent = score;
+            const mins = String(Math.floor(elapsedTime / 60)).padStart(2, "0");
+            const secs = String(Math.floor(elapsedTime % 60)).padStart(2, "0");
+            finalFailTime.textContent = `${mins}:${secs}`;
+            finalBestScore.textContent = bestScore;
+            if (isNewRecord && score > 0) {
+              newRecordBadge.classList.remove("hidden");
+            } else {
+              newRecordBadge.classList.add("hidden");
+            }
+            if (elapsedTime >= 50) {
+              unlockAfterFailBtn.disabled = false;
+              unlockAfterFailBtn.textContent = "Siguiente";
+              unlockAfterFailBtn.className = "w-full py-3 rounded-xl border border-[#d4af72]/60 text-[#e5c687] bg-[#1a1814] hover:bg-[#242019] font-medium text-xs uppercase tracking-[0.18em] transition";
+            } else {
+              unlockAfterFailBtn.disabled = true;
+              unlockAfterFailBtn.textContent = "Desbloquear a los 50 segundos";
+              unlockAfterFailBtn.className = "w-full py-3 rounded-xl border border-[#3a3631] text-[#6b655e] bg-[#141414] cursor-not-allowed font-medium text-[11px] uppercase tracking-[0.14em] transition";
+            }
+            gameOverOverlay.classList.remove("hidden");
+            return;
+          }
+        }
+
+        // Si el orbe sale de pantalla, suma punto
+        if (b.y - b.r > height) {
+          bolts.splice(i, 1);
+          score++;
+          if (score > bestScore) {
+            bestScore = score;
+            isNewRecord = true;
+          }
+          updateHUD();
+        }
+      }
+
+      // Actualizar estrellas doradas (carga Odinforce)
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const st = stars[i];
+        st.y += st.vy * dt;
+        st.rot += dt * 2.2;
+
+        const dx = st.x - player.x;
+        const dy = st.y - (player.y - 18);
+        if (Math.hypot(dx, dy) < st.r + 22) {
+          stars.splice(i, 1);
+          starsCollected++;
+          odinCharge = Math.min(1, starsCollected / 5);
+          score++;
+          if (score > bestScore) {
+            bestScore = score;
+            isNewRecord = true;
+          }
+          spawnBurst(st.x, st.y, "#facc15", 14);
+          updateHUD();
+          continue;
+        }
+
+        if (st.y - st.r > height) {
+          stars.splice(i, 1);
+        }
+      }
+
+      // Actualizar partículas
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    // Dibujar estrella dorada de 4/5 puntas
+    function drawStarShape(x, y, r, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.shadowColor = "#facc15";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Mezcla de color lineal para transición azul eléctrico -> amarillo Odinforce
+    function lerpColor(r1, g1, b1, r2, g2, b2, t) {
+      const r = Math.round(r1 + (r2 - r1) * t);
+      const g = Math.round(g1 + (g2 - g1) * t);
+      const b = Math.round(b1 + (b2 - b1) * t);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    // Dibujar a Thor estilo Infinity War + Odinforce + Stormbreaker detallado
+    function drawThor(x, y, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const tilt = Math.max(-0.18, Math.min(0.18, player.vx * 0.00045));
+      ctx.rotate(tilt);
+
+      const sway = Math.sin(t * 7) * 5 - player.vx * 0.015;
+      const glowColor = lerpColor(56, 189, 248, 250, 204, 21, odinCharge);
+
+      // Capa roja oscura ondeando
+      ctx.save();
+      ctx.fillStyle = "#7f1d1d";
+      ctx.beginPath();
+      ctx.moveTo(-14, -30);
+      ctx.quadraticCurveTo(-24 + sway * 0.5, 0, -26 + sway, 24);
+      ctx.lineTo(26 + sway, 24);
+      ctx.quadraticCurveTo(24 + sway * 0.5, 0, 14, -30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Piernas / Botas
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(-11, -2, 8, 22);
+      ctx.fillRect(3, -2, 8, 22);
+      ctx.fillStyle = "#27272a";
+      ctx.fillRect(-12, 12, 10, 8);
+      ctx.fillRect(2, 12, 10, 8);
+
+      // Torso (armadura negra Infinity War)
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath();
+      ctx.roundRect(-15, -32, 30, 32, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#3f3f46";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 6 Discos / botones del pecho que se iluminan de amarillo con la Odinforce
+      const discPositions = [
+        [-7, -25], [7, -25],
+        [-7, -17], [7, -17],
+        [-7, -9],  [7, -9]
+      ];
+      for (const [dx, dy] of discPositions) {
+        ctx.save();
+        if (odinCharge > 0) {
+          ctx.shadowColor = "#facc15";
+          ctx.shadowBlur = 8 + odinCharge * 18;
+        }
+        ctx.fillStyle = odinCharge > 0
+          ? lerpColor(148, 163, 184, 254, 240, 138, Math.min(1, odinCharge * 1.15))
+          : "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(dx, dy, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+        if (odinCharge > 0) {
+          ctx.fillStyle = `rgba(255, 251, 235, ${odinCharge * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Brazo izquierdo
+      ctx.fillStyle = "#1f2937";
+      ctx.beginPath();
+      ctx.roundRect(-21, -29, 7, 20, 3);
+      ctx.fill();
+
+      // Brazo derecho sosteniendo el Stormbreaker
+      ctx.fillStyle = "#1f2937";
+      ctx.beginPath();
+      ctx.roundRect(14, -29, 7, 18, 3);
+      ctx.fill();
+
+      // Cabeza
+      ctx.fillStyle = "#f1c27d";
+      ctx.beginPath();
+      ctx.arc(0, -44, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pelo corto estilo Infinity War
+      ctx.fillStyle = "#854d0e";
+      ctx.beginPath();
+      ctx.arc(0, -47, 12.2, Math.PI * 0.98, Math.PI * 2.02);
+      ctx.lineTo(12, -43);
+      ctx.lineTo(9, -50);
+      ctx.lineTo(2, -52);
+      ctx.lineTo(-5, -51);
+      ctx.lineTo(-10, -45);
+      ctx.closePath();
+      ctx.fill();
+
+      // Barba de candado cerrada por los lados
+      ctx.fillStyle = "#713f12";
+      ctx.beginPath();
+      ctx.roundRect(-6.5, -40.5, 13, 8.8, 3.5);
+      ctx.fill();
+      // Recorte de piel interior para que se vea cerrada por los lados
+      ctx.fillStyle = "#f1c27d";
+      ctx.beginPath();
+      ctx.roundRect(-4.2, -38.6, 8.4, 4.4, 1.8);
+      ctx.fill();
+
+      // Boca simple
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-2.8, -36.5);
+      ctx.lineTo(2.8, -36.5);
+      ctx.stroke();
+
+      // Ojos que se llenan completamente de amarillo (Odinforce) con las estrellas
+      const eyeFill = lerpColor(56, 189, 248, 250, 204, 21, odinCharge);
+      ctx.save();
+      ctx.shadowColor = eyeFill;
+      ctx.shadowBlur = 6 + odinCharge * 18;
+      ctx.fillStyle = eyeFill;
+      ctx.beginPath();
+      ctx.ellipse(-4.3, -44.5, 2.5, 1.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(4.3, -44.5, 2.5, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Núcleo brillante y chispa eléctrica en los ojos (misma sensación que el Stormbreaker)
+      if (odinCharge > 0.15) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + odinCharge * 0.55})`;
+        ctx.beginPath();
+        ctx.ellipse(-4.3, -44.5, 1.2, 0.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(4.3, -44.5, 1.2, 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const eyeArcs = Math.floor(1 + odinCharge * 2);
+        for (let i = 0; i < eyeArcs; i++) {
+          const ex = i % 2 === 0 ? -4.3 : 4.3;
+          const dir = i % 2 === 0 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(ex, -44.5);
+          ctx.lineTo(ex + dir * (2.5 + Math.random() * 2.5), -44.5 + (Math.random() - 0.5) * 3.5);
+          ctx.lineTo(ex + dir * (5 + Math.random() * 3.5), -44.5 + (Math.random() - 0.5) * 5.5);
+          ctx.strokeStyle = Math.random() > 0.4
+            ? `rgba(254, 240, 138, ${0.55 + odinCharge * 0.4})`
+            : `rgba(255, 255, 255, ${0.55 + odinCharge * 0.4})`;
+          ctx.lineWidth = 0.7 + Math.random() * 0.6;
+          ctx.stroke();
+        }
+
+        // Pequeñas chispas parpadeantes alrededor de los ojos
+        const eyeSparks = Math.floor(1 + odinCharge * 3);
+        for (let i = 0; i < eyeSparks; i++) {
+          const sx = (Math.random() - 0.5) * 14;
+          const sy = -47.5 + Math.random() * 6;
+          const sr = 0.5 + Math.random() * 0.9;
+          ctx.fillStyle = Math.random() > 0.4 ? "#fef08a" : "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Stormbreaker detallado (mango de madera de Groot + hoja brillante con Odinforce)
+      ctx.save();
+      ctx.translate(22, -26);
+      ctx.rotate(0.28 + Math.sin(t * 6) * 0.04);
+
+      // Mango de madera
+      ctx.fillStyle = "#5c3a21";
+      ctx.beginPath();
+      ctx.roundRect(-2.4, -22, 4.8, 42, 2);
+      ctx.fill();
+
+      // Nudos/lianas en el mango
+      ctx.strokeStyle = "#3f2715";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2.4, -8);
+      ctx.lineTo(2.4, -4);
+      ctx.moveTo(-2.4, 4);
+      ctx.lineTo(2.4, 8);
+      ctx.stroke();
+
+      // Cabeza metálica con aura Odinforce
+      ctx.save();
+      ctx.shadowColor = odinCharge > 0 ? "#facc15" : glowColor;
+      ctx.shadowBlur = 12 + odinCharge * 26;
+
+      // Martillo trasero biselado
+      ctx.fillStyle = odinCharge > 0 ? lerpColor(100, 116, 139, 250, 204, 21, odinCharge * 0.45) : "#64748b";
+      ctx.beginPath();
+      ctx.roundRect(-10, -24, 9, 9, 1.5);
+      ctx.fill();
+
+      // Hoja de hacha curva
+      ctx.fillStyle = odinCharge > 0 ? lerpColor(203, 213, 225, 254, 240, 138, odinCharge * 0.65) : "#cbd5e1";
+      ctx.beginPath();
+      ctx.moveTo(0, -25);
+      ctx.quadraticCurveTo(16, -24, 15, -11);
+      ctx.quadraticCurveTo(13, -3, 2, -9);
+      ctx.lineTo(0, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Filo y runas cargándose con Odinforce
+      ctx.strokeStyle = odinCharge > 0 ? lerpColor(56, 189, 248, 254, 240, 138, Math.min(1, odinCharge * 1.2)) : glowColor;
+      ctx.lineWidth = 2 + odinCharge * 1.2;
+      ctx.beginPath();
+      ctx.moveTo(14.5, -19);
+      ctx.quadraticCurveTo(15.5, -12, 11.5, -6.5);
+      ctx.stroke();
+
+      // Arcos de energía amarilla cuando tiene carga Odinforce
+      if (odinCharge > 0.15) {
+        ctx.strokeStyle = `rgba(254, 240, 138, ${0.4 + odinCharge * 0.6})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(2, -16);
+        ctx.lineTo(7, -14 + Math.sin(t * 25) * 2.5);
+        ctx.lineTo(13, -12);
+        ctx.stroke();
+
+        // Rayos eléctricos adicionales que crecen con la carga
+        const arcCount = Math.floor(1 + odinCharge * 4);
+        for (let i = 0; i < arcCount; i++) {
+          ctx.beginPath();
+          const startY = -23 + i * 4.5;
+          ctx.moveTo(-6 + Math.random() * 8, startY);
+          ctx.lineTo(2 + Math.random() * 9, startY + (Math.random() - 0.5) * 7);
+          ctx.lineTo(10 + Math.random() * 8, startY + (Math.random() - 0.5) * 9);
+          ctx.strokeStyle = i % 2 === 0
+            ? `rgba(255, 255, 255, ${0.55 + odinCharge * 0.4})`
+            : `rgba(250, 204, 21, ${0.6 + odinCharge * 0.4})`;
+          ctx.lineWidth = 0.9 + Math.random() * 0.9;
+          ctx.stroke();
+        }
+
+        // Chispas parpadeantes alrededor del Stormbreaker
+        const sparkCount = Math.floor(2 + odinCharge * 5);
+        for (let i = 0; i < sparkCount; i++) {
+          const sx = (Math.random() - 0.2) * 26;
+          const sy = -28 + Math.random() * 24;
+          const sr = 0.8 + Math.random() * 1.4;
+          ctx.fillStyle = Math.random() > 0.4 ? "#fef08a" : "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      ctx.restore(); // fin Stormbreaker
+      ctx.restore(); // fin Thor
+    }
+
+    function render(t) {
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.save();
+      if (shakeTimer > 0) {
+        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+      }
+
+      // Fondo espacial minimalista
+      const bgGrad = ctx.createRadialGradient(width / 2, height * 0.25, 20, width / 2, height * 0.5, height);
+      bgGrad.addColorStop(0, "#141416");
+      bgGrad.addColorStop(1, "#09090b");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Estrellas de fondo
+      for (const s of bgStars) {
+        ctx.fillStyle = `rgba(243, 238, 232, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Líneas de advertencia de rayos (verde Doom)
+      for (const w of warnings) {
+        const progress = 1 - w.timer / w.maxTimer;
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 197, 94, ${0.22 + progress * 0.65})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(w.x, 0);
+        ctx.lineTo(w.x, height);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rayos circulares cayendo (esferas de energía verde Doom)
+      for (const b of bolts) {
+        ctx.save();
+        ctx.shadowColor = "#22c55e";
+        ctx.shadowBlur = 18;
+
+        const orbGrad = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r);
+        orbGrad.addColorStop(0, "#ecfdf5");
+        orbGrad.addColorStop(0.42, "#4ade80");
+        orbGrad.addColorStop(1, "#15803d");
+
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pequeños arcos alrededor del orbe verde Doom
+        ctx.strokeStyle = "#86efac";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 3, Math.random() * Math.PI, Math.random() * Math.PI + 1.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Estrellas doradas
+      for (const st of stars) {
+        drawStarShape(st.x, st.y, st.r, st.rot);
+      }
+
+      // Thor
+      drawThor(player.x, player.y, t);
+
+      // Partículas
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render(now / 1000);
+      animId = requestAnimationFrame(gameLoop);
+    }
+
+    // Eventos de teclado
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    });
+
+    // Eventos táctiles y de ratón
+    function updatePointer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = clientX - rect.left;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      pointerActive = true;
+      updatePointer(e.clientX);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (pointerActive) updatePointer(e.clientX);
+    });
+    window.addEventListener("pointerup", () => {
+      pointerActive = false;
+    });
+
+    // Botones del juego
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("retryBtn").addEventListener("click", startGame);
+    document.getElementById("unlockAfterFailBtn").addEventListener("click", () => {
+      gameContainer.classList.add("hidden");
+      hud.classList.add("hidden");
+      inviteSection.classList.remove("hidden");
+      showStep("Intro");
+    });
+    document.getElementById("unlockBtn").addEventListener("click", () => {
+      gameContainer.classList.add("hidden");
+      hud.classList.add("hidden");
+      inviteSection.classList.remove("hidden");
+      showStep("Intro");
+    });
+    document.getElementById("backToGameBtn").addEventListener("click", () => {
+      inviteSection.classList.add("hidden");
+      gameContainer.classList.remove("hidden");
+      hud.classList.remove("hidden");
+      gameOverOverlay.classList.remove("hidden");
+    });
+    document.getElementById("backToMenuBtn").addEventListener("click", () => {
+      inviteSection.classList.add("hidden");
+      gameContainer.classList.remove("hidden");
+      hud.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      winOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+    });
+
+    // Lógica de la invitación
+    function selectOpt(stepId, key, btn, val) {
+      choices[key] = val;
+      document.querySelectorAll("#" + stepId + " .option-card").forEach(el => {
+        el.classList.remove("option-selected");
+      });
+      btn.classList.add("option-selected");
+
+      const timePickerWrap = document.getElementById("timePickerWrap");
+      if (val === "Sí puedo mañana lunes") {
+        timePickerWrap.classList.remove("hidden");
+      } else {
+        timePickerWrap.classList.add("hidden");
+      }
+
+      document.getElementById("next1").classList.remove("hidden");
+    }
+
+    function showStep(n) {
+      ["stepIntro", "step1", "stepSummary"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      document.getElementById("step" + n).classList.remove("hidden");
+    }
+
+    function showSummary() {
+      ["stepIntro", "step1"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      document.getElementById("stepSummary").classList.remove("hidden");
+
+      const canMonday = choices.time === "Sí puedo mañana lunes";
+      const chosenHour = document.getElementById("preferredTime").value || "Por definir";
+
+      const summaryTitle = document.getElementById("summaryTitle");
+      if (canMonday) {
+        summaryTitle.innerHTML = `Mañana paso a las <i class="text-[#d4af72]">${chosenHour}</i>`;
+      } else {
+        summaryTitle.innerHTML = `Vale vemos`;
+      }
+
+      document.getElementById("summaryBox").innerHTML =
+        `<div class="mb-1"><strong class="text-[#d4af72]">Reto:</strong> Side quest Unlocked (Récord: ${bestScore} pts)</div>` +
+        `<div class="mb-1"><strong class="text-[#d4af72]">Respuesta:</strong> ${choices.time}</div>` +
+        (canMonday ? `<div><strong class="text-[#d4af72]">Hora sugerida:</strong> ${chosenHour}</div>` : ``);
+
+      const textoMensaje = canMonday
+        ? `¡Completé la side quest de Thor! ⚡\n\n• Respuesta: ${choices.time}\n• Hora que me acomoda: ${chosenHour}`
+        : `¡Completé la side quest de Thor! ⚡\n\n• Respuesta: ${choices.time}`;
+
+      const mensaje = encodeURIComponent(textoMensaje);
+
+      document.getElementById("sendWaBtn").onclick = () => {
+        const base = MI_NUMERO_WHATSAPP === "TU_NUMERO_AQUI"
+          ? "https://wa.me/"
+          : "https://wa.me/" + MI_NUMERO_WHATSAPP;
+        window.open(`${base}?text=${mensaje}`, "_blank");
+      };
+    }
+
+    // Inicialización
+    window.addEventListener("resize", resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      lastTime = performance.now();
+      animId = requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
